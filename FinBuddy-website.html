@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FinBuddy — AI that flows with your finances</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #08080f;
+    --deep: #0d0d1a;
+    --card: #111122;
+    --border: rgba(130,90,255,0.18);
+    --purple: #7c3aed;
+    --purple-light: #a855f7;
+    --neon: #c084fc;
+    --cyan: #22d3ee;
+    --green: #4ade80;
+    --text: #f0eeff;
+    --muted: #7e7a9a;
+    --glass: rgba(255,255,255,0.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* PAGES */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 0 5%;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(8,8,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #c084fc, #22d3ee);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    cursor: pointer;
+    letter-spacing: -0.5px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+    align-items: center;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    transition: color 0.2s;
+    cursor: pointer;
+  }
+
+  .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+  .nav-cta {
+    background: linear-gradient(135deg, var(--purple), #a855f7);
+    color: white !important;
+    padding: 0.5rem 1.2rem !important;
+    border-radius: 8px;
+    font-weight: 500 !important;
+    transition: opacity 0.2s !important;
+  }
+  .nav-cta:hover { opacity: 0.85; }
+
+  .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+  .hamburger span { display: block; width: 22px; height: 2px; background: var(--text); border-radius: 2px; }
+
+  /* ORBS */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SECTIONS */
+  section { position: relative; padding: 7rem 5%; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* TYPOGRAPHY */
+  h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
+
+  .tag {
+    display: inline-block;
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(168,85,247,0.3);
+    color: var(--neon);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.85rem;
+    border-radius: 100px;
+    margin-bottom: 1.2rem;
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, var(--purple), #a855f7);
+    color: white;
+    padding: 0.85rem 2rem;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 30px rgba(124,58,237,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px rgba(124,58,237,0.5); }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--text);
+    padding: 0.85rem 2rem;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--purple-light); background: var(--glass); }
+
+  /* GLASS CARDS */
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .card:hover { border-color: rgba(168,85,247,0.4); transform: translateY(-4px); }
+
+  /* ======================== HOME PAGE ======================== */
+  #home { padding-top: 0; }
+
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 0 5%;
+    overflow: hidden;
+  }
+
+  .hero .orb-1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.35) 0%, transparent 70%);
+    top: -100px; right: -150px;
+  }
+  .hero .orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(34,211,238,0.2) 0%, transparent 70%);
+    bottom: 0; left: -100px;
+  }
+
+  .hero-content { position: relative; z-index: 1; max-width: 720px; }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .hero-eyebrow-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .hero-eyebrow span { font-size: 0.82rem; color: var(--green); font-weight: 500; letter-spacing: 0.05em; }
+
+  .hero h1 {
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 .grad {
+    background: linear-gradient(135deg, #c084fc 0%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.15rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 520px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 3rem; }
+
+  .hero-social-proof {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .avatars { display: flex; }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--black);
+    margin-left: -8px;
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: white;
+  }
+  .avatar:first-child { margin-left: 0; }
+  .social-proof-text { font-size: 0.82rem; color: var(--muted); }
+  .social-proof-text strong { color: var(--text); }
+
+  /* FLOATING MOCKUP */
+  .hero-visual {
+    position: absolute;
+    right: 5%;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100% { transform: translateY(-50%) translateY(0); } 50% { transform: translateY(-50%) translateY(-16px); } }
+
+  .mock-card {
+    background: rgba(17,17,34,0.9);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 20px 80px rgba(0,0,0,0.5);
+    min-width: 280px;
+  }
+
+  .mock-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .mock-title { font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+  .mock-badge { background: rgba(74,222,128,0.15); color: var(--green); font-size: 0.7rem; padding: 0.2rem 0.6rem; border-radius: 100px; font-weight: 600; }
+
+  .mock-amount { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; margin-bottom: 0.25rem; }
+  .mock-sub { font-size: 0.75rem; color: var(--muted); margin-bottom: 1.2rem; }
+
+  .mock-bars { display: flex; flex-direction: column; gap: 0.6rem; }
+  .mock-bar-row { display: flex; align-items: center; gap: 0.75rem; }
+  .mock-bar-label { font-size: 0.72rem; color: var(--muted); width: 55px; }
+  .mock-bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .mock-bar-fill { height: 100%; border-radius: 3px; }
+  .mock-bar-pct { font-size: 0.72rem; color: var(--text); width: 30px; text-align: right; }
+
+  .mock-ai {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .mock-ai-label { font-size: 0.65rem; color: var(--neon); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .mock-ai-text { font-size: 0.8rem; color: var(--text); line-height: 1.5; }
+
+  /* FEATURES STRIP */
+  .features-strip {
+    padding: 2rem 5%;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .features-strip-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+  }
+  .strip-item { display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: var(--muted); }
+  .strip-item svg { color: var(--neon); }
+
+  /* HOW IT WORKS */
+  .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .step-card { position: relative; }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, rgba(192,132,252,0.2), rgba(34,211,238,0.2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .step-card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 700; }
+  .step-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* SECTION HEADER */
+  .section-header { text-align: center; margin-bottom: 1rem; }
+  .section-header h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+  .section-header p { color: var(--muted); font-size: 1.05rem; max-width: 520px; margin: 0 auto; line-height: 1.6; }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 4rem; }
+  .stat-box { text-align: center; }
+  .stat-box .num { font-family: 'Syne', sans-serif; font-size: 2.8rem; font-weight: 800; background: linear-gradient(135deg, #c084fc, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-box .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+
+  /* ======================== PRODUCT PAGE ======================== */
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .feature-icon { font-size: 1.8rem; margin-bottom: 1rem; }
+  .feature-card h3 { font-size: 1.05rem; margin-bottom: 0.5rem; font-weight: 700; }
+  .feature-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  .specs-table { width: 100%; border-collapse: collapse; margin-top: 2rem; }
+  .specs-table th { text-align: left; padding: 1rem 1.5rem; font-size: 0.78rem; color: var(--muted); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .specs-table td { padding: 1rem 1.5rem; font-size: 0.9rem; border-bottom: 1px solid rgba(130,90,255,0.08); }
+  .specs-table tr:hover td { background: var(--glass); }
+  .spec-val { color: var(--neon); font-weight: 500; }
+
+  .usecase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+  .usecase-card { border-left: 3px solid; padding: 1.5rem; border-radius: 0 12px 12px 0; background: var(--glass); }
+  .usecase-card.purple { border-color: var(--purple-light); }
+  .usecase-card.cyan { border-color: var(--cyan); }
+  .usecase-card.green { border-color: var(--green); }
+  .usecase-card h4 { font-size: 1rem; margin-bottom: 0.5rem; font-weight: 700; }
+  .usecase-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+
+  /* ======================== PRICING PAGE ======================== */
+  .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 3rem; align-items: start; }
+
+  .pricing-card { border-radius: 20px; padding: 2rem; position: relative; }
+  .pricing-card.free { background: var(--glass); border: 1px solid var(--border); }
+  .pricing-card.pro { background: linear-gradient(145deg, rgba(124,58,237,0.25), rgba(168,85,247,0.1)); border: 1px solid rgba(168,85,247,0.5); }
+  .pricing-card.elite { background: var(--glass); border: 1px solid var(--border); }
+
+  .popular-badge {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--purple), #a855f7);
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 1rem;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .plan-name { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .plan-price { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: 0.25rem; }
+  .plan-price span { font-size: 1rem; font-weight: 400; color: var(--muted); }
+  .plan-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; line-height: 1.5; }
+  .plan-features { list-style: none; display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 2rem; }
+  .plan-features li { font-size: 0.88rem; display: flex; align-items: flex-start; gap: 0.6rem; }
+  .plan-features li .check { color: var(--green); font-size: 0.9rem; margin-top: 1px; }
+  .plan-features li .cross { color: var(--muted); font-size: 0.9rem; margin-top: 1px; }
+
+  .compare-table { width: 100%; border-collapse: collapse; margin-top: 3rem; }
+  .compare-table th { padding: 1rem; font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; border-bottom: 1px solid var(--border); text-align: center; }
+  .compare-table th:first-child { text-align: left; }
+  .compare-table td { padding: 0.9rem 1rem; font-size: 0.88rem; border-bottom: 1px solid rgba(130,90,255,0.06); text-align: center; }
+  .compare-table td:first-child { text-align: left; color: var(--muted); }
+  .compare-table tr:hover td { background: var(--glass); }
+  .check-green { color: var(--green); }
+  .dash { color: var(--muted); }
+
+  /* ======================== ABOUT PAGE ======================== */
+  .about-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; margin-bottom: 5rem; }
+  .about-hero-text h1 { font-size: clamp(2.5rem, 5vw, 3.8rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 1.5rem; }
+  .about-hero-text p { color: var(--muted); line-height: 1.7; font-size: 1.05rem; }
+
+  .values-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin: 3rem 0; }
+  .value-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .value-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .value-icon { font-size: 1.5rem; margin-bottom: 0.8rem; }
+
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .team-card { text-align: center; }
+  .team-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    margin: 0 auto 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .team-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .team-card .role { font-size: 0.82rem; color: var(--neon); font-weight: 500; margin-bottom: 0.75rem; }
+  .team-card p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  .timeline { position: relative; margin-top: 3rem; }
+  .timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, var(--purple), var(--cyan)); }
+  .timeline-item { padding-left: 2rem; margin-bottom: 2.5rem; position: relative; }
+  .timeline-item::before { content: ''; position: absolute; left: -5px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--purple-light); box-shadow: 0 0 10px rgba(168,85,247,0.6); }
+  .timeline-item .year { font-size: 0.75rem; color: var(--neon); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.3rem; }
+  .timeline-item h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .timeline-item p { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+
+  /* ======================== CONTACT PAGE ======================== */
+  .contact-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 4rem; align-items: start; }
+
+  .contact-info h2 { font-size: 2rem; font-weight: 800; margin-bottom: 1rem; letter-spacing: -0.03em; }
+  .contact-info p { color: var(--muted); line-height: 1.7; margin-bottom: 2rem; }
+
+  .contact-items { display: flex; flex-direction: column; gap: 1.2rem; }
+  .contact-item { display: flex; align-items: flex-start; gap: 1rem; }
+  .contact-item-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(124,58,237,0.2); border: 1px solid rgba(168,85,247,0.3); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .contact-item-text .label { font-size: 0.75rem; color: var(--muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.2rem; }
+  .contact-item-text .val { font-size: 0.9rem; color: var(--text); }
+
+  .social-links { display: flex; gap: 0.75rem; margin-top: 2rem; }
+  .social-link { width: 40px; height: 40px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--muted); font-size: 0.9rem; transition: border-color 0.2s, color 0.2s; }
+  .social-link:hover { border-color: var(--purple-light); color: var(--neon); }
+
+  /* FORM */
+  .contact-form { display: flex; flex-direction: column; gap: 1.2rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .form-group label { font-size: 0.8rem; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; }
+  .form-group input, .form-group textarea, .form-group select {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--purple-light); }
+  .form-group textarea { resize: vertical; min-height: 130px; }
+  .form-group select option { background: var(--deep); }
+  .form-success { display: none; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); border-radius: 12px; padding: 1.2rem; color: var(--green); font-size: 0.9rem; text-align: center; }
+
+  /* FOOTER */
+  footer {
+    padding: 3rem 5%;
+    border-top: 1px solid var(--border);
+    background: var(--deep);
+  }
+  .footer-inner { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; background: linear-gradient(135deg, #c084fc, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .footer-text { font-size: 0.82rem; color: var(--muted); }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a { font-size: 0.82rem; color: var(--muted); text-decoration: none; cursor: pointer; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--text); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .hero-visual { display: none; }
+    .about-hero { grid-template-columns: 1fr; gap: 2rem; }
+    .contact-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .nav-links { display: none; flex-direction: column; position: absolute; top: 68px; left: 0; right: 0; background: rgba(8,8,15,0.98); padding: 1.5rem; gap: 1.2rem; border-bottom: 1px solid var(--border); }
+    .nav-links.open { display: flex; }
+    .hamburger { display: flex; }
+    .stats-row { grid-template-columns: 1fr; }
+    section { padding: 4rem 5%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="navigate('home')">FinBuddy</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a onclick="navigate('home')" data-page="home">Home</a></li>
+    <li><a onclick="navigate('product')" data-page="product">Product</a></li>
+    <li><a onclick="navigate('pricing')" data-page="pricing">Pricing</a></li>
+    <li><a onclick="navigate('about')" data-page="about">About</a></li>
+    <li><a onclick="navigate('contact')" data-page="contact" class="nav-cta">Get Started</a></li>
+  </ul>
+  <div class="hamburger" onclick="toggleMenu()" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- ================= HOME PAGE ================= -->
+<div class="page active" id="home">
+  <section class="hero">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <div class="hero-eyebrow-dot"></div>
+        <span>AI-Powered Finance — Now in Beta</span>
+      </div>
+      <h1>Money that<br>moves with <span class="grad">your life.</span></h1>
+      <p>FinBuddy is the AI financial companion built for Gen Z and young professionals. Budget smarter, save effortlessly, and finally understand where your money goes.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="navigate('pricing')">Start for Free →</button>
+        <button class="btn-ghost" onclick="navigate('product')">See how it works</button>
+      </div>
+      <div class="hero-social-proof">
+        <div class="avatars">
+          <div class="avatar">H</div>
+          <div class="avatar">A</div>
+          <div class="avatar">V</div>
+          <div class="avatar" style="background:linear-gradient(135deg,#22d3ee,#4ade80)">+</div>
+        </div>
+        <div class="social-proof-text"><strong>2,400+</strong> people on the waitlist</div>
+      </div>
+    </div>
+
+    <!-- FLOATING MOCKUP -->
+    <div class="hero-visual">
+      <div class="mock-card">
+        <div class="mock-header">
+          <div class="mock-title">Monthly Overview</div>
+          <div class="mock-badge">↑ 12% saved</div>
+        </div>
+        <div class="mock-amount">₹42,500</div>
+        <div class="mock-sub">Balance this month · October 2024</div>
+        <div class="mock-bars">
+          <div class="mock-bar-row">
+            <div class="mock-bar-label">Food</div>
+            <div class="mock-bar-track"><div class="mock-bar-fill" style="width:72%;background:linear-gradient(90deg,#7c3aed,#a855f7)"></div></div>
+            <div class="mock-bar-pct">72%</div>
+          </div>
+          <div class="mock-bar-row">
+            <div class="mock-bar-label">Transport</div>
+            <div class="mock-bar-track"><div class="mock-bar-fill" style="width:38%;background:linear-gradient(90deg,#22d3ee,#06b6d4)"></div></div>
+            <div class="mock-bar-pct">38%</div>
+          </div>
+          <div class="mock-bar-row">
+            <div class="mock-bar-label">Savings</div>
+            <div class="mock-bar-track"><div class="mock-bar-fill" style="width:55%;background:linear-gradient(90deg,#4ade80,#22d3ee)"></div></div>
+            <div class="mock-bar-pct">55%</div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-card mock-ai">
+        <div class="mock-ai-label">✦ FinBuddy AI Insight</div>
+        <div class="mock-ai-text">"You spent 34% more on food this week. Swapping 2 dinners out could save you ₹2,200 this month."</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRIP -->
+  <div class="features-strip">
+    <div class="features-strip-inner">
+      <div class="strip-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Bank-grade 256-bit encryption</div>
+      <div class="strip-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round"/></svg>Real-time AI analysis</div>
+      <div class="strip-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>iOS & Android apps</div>
+      <div class="strip-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20" stroke-linecap="round"/></svg>UPI & all major banks</div>
+      <div class="strip-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke-linecap="round" stroke-linejoin="round"/></svg>No financial advisor needed</div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <section style="background:var(--deep)">
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">How it works</div>
+        <h2>Three steps to financial clarity</h2>
+        <p>FinBuddy makes understanding your money feel like scrolling through Instagram — effortless and surprisingly fun.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="card step-card">
+          <div class="step-num">01</div>
+          <h3>Connect your accounts</h3>
+          <p>Link your bank accounts, UPI IDs, and credit cards in under 2 minutes. FinBuddy reads your transactions automatically.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">02</div>
+          <h3>FinBuddy AI learns you</h3>
+          <p>Our AI maps your spending patterns, spots subscriptions you forgot about, and builds a picture of your financial life.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">03</div>
+          <h3>Get real insights</h3>
+          <p>Daily nudges, weekly summaries, and savings goals that actually fit your lifestyle — not your parents' spreadsheet.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">04</div>
+          <h3>Watch money grow</h3>
+          <p>FinBuddy's smart savings buckets automatically stash small amounts away. You won't even notice — until you do.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section>
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">Early results</div>
+        <h2>Built for a generation that moves fast</h2>
+        <p>Our beta users are already changing how they think about money.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box card"><div class="num">₹8,400</div><div class="label">avg. saved per user/month</div></div>
+        <div class="stat-box card"><div class="num">94%</div><div class="label">users hit savings goals in month 1</div></div>
+        <div class="stat-box card"><div class="num">2 min</div><div class="label">avg. onboarding time</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">FinBuddy</div>
+      <div class="footer-text">© 2024 FinBuddy · Built by Team VSSRH</div>
+      <div class="footer-links">
+        <a onclick="navigate('product')">Product</a>
+        <a onclick="navigate('pricing')">Pricing</a>
+        <a onclick="navigate('about')">About</a>
+        <a onclick="navigate('contact')">Contact</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= PRODUCT PAGE ================= -->
+<div class="page" id="product">
+  <section style="padding-top:8rem">
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">Product</div>
+        <h2>Everything your wallet<br>wishes it could tell you</h2>
+        <p>FinBuddy combines AI, behavioral finance, and dead-simple design to make you better with money — without the boring lectures.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="card feature-card">
+          <div class="feature-icon">🧠</div>
+          <h3>FinBuddy AI Coach</h3>
+          <p>Your personal AI that analyzes spending, predicts upcoming expenses, and gives you nudges before you overspend — not after.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Smart Budget Builder</h3>
+          <p>FinBuddy auto-creates budgets based on your actual income and spending history. No more guessing what to set as "food budget."</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">🪣</div>
+          <h3>Savings Buckets</h3>
+          <p>Create goals — trip to Goa, new MacBook, emergency fund — and FinBuddy quietly moves small amounts every week to get you there.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">🔔</div>
+          <h3>Smart Alerts</h3>
+          <p>Get notified when you're about to overspend a category, when a subscription renews, or when you hit a savings milestone.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">🏦</div>
+          <h3>Multi-Bank Sync</h3>
+          <p>Connect all your accounts — SBI, HDFC, ICICI, Paytm, PhonePe — in one dashboard. One view to rule them all.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">📈</div>
+          <h3>Financial Score</h3>
+          <p>Your personal FinBuddy Score — like a credit score but actually useful — tracks your financial health and how it's trending.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section style="background:var(--deep)">
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">Technical Specs</div>
+        <h2>Built to be trusted</h2>
+        <p>FinBuddy is engineered with the same security standards used by India's top banks.</p>
+      </div>
+      <table class="specs-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Specification</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Data Encryption</td><td class="spec-val">AES-256 bit end-to-end</td><td>✅ Live</td></tr>
+          <tr><td>Bank Integrations</td><td class="spec-val">50+ banks via Account Aggregator</td><td>✅ Live</td></tr>
+          <tr><td>AI Engine</td><td class="spec-val">Custom LLM fine-tuned on Indian spending data</td><td>✅ Live</td></tr>
+          <tr><td>Transaction Sync</td><td class="spec-val">Real-time via webhook</td><td>✅ Live</td></tr>
+          <tr><td>Mobile Apps</td><td class="spec-val">iOS 15+ / Android 10+</td><td>🔜 Coming Soon</td></tr>
+          <tr><td>API Access</td><td class="spec-val">REST API + Webhooks</td><td>🔜 Pro & Elite</td></tr>
+          <tr><td>Data Residency</td><td class="spec-val">India (Mumbai region)</td><td>✅ Live</td></tr>
+          <tr><td>RBI Compliance</td><td class="spec-val">Account Aggregator Framework</td><td>✅ Compliant</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- USE CASES -->
+  <section>
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">Use Cases</div>
+        <h2>Who FinBuddy is for</h2>
+      </div>
+      <div class="usecase-grid">
+        <div class="usecase-card purple">
+          <h4>🎓 College Students</h4>
+          <p>Stretch your stipend or pocket money further. Track mess bills, Zomato addiction, and Netflix split — all in one place. Set semester savings goals.</p>
+        </div>
+        <div class="usecase-card cyan">
+          <h4>💼 First Jobbers</h4>
+          <p>Got your first salary? FinBuddy helps you split it smartly — SIP, rent, fun money — so you're not broke by the 20th every month.</p>
+        </div>
+        <div class="usecase-card green">
+          <h4>🧳 Young Travelers</h4>
+          <p>Planning a trip? Create a trip bucket, set a deadline, and let FinBuddy auto-save until you hit the target. Then go guilt-free.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">FinBuddy.</div>
+      <div class="footer-text">© 2024 FinBuddy · Built by Team VSSRH</div>
+      <div class="footer-links">
+        <a onclick="navigate('home')">Home</a>
+        <a onclick="navigate('pricing')">Pricing</a>
+        <a onclick="navigate('about')">About</a>
+        <a onclick="navigate('contact')">Contact</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= PRICING PAGE ================= -->
+<div class="page" id="pricing">
+  <section style="padding-top:8rem">
+    <div class="container">
+      <div class="section-header">
+        <div class="tag">Pricing</div>
+        <h2>Start free. Grow with FinBuddy</h2>
+        <p>No hidden fees. No "gotcha" moments. Cancel anytime — though you probably won't want to.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <!-- FREE -->
+        <div class="pricing-card free">
+          <div class="plan-name">Free</div>
+          <div class="plan-price">₹0<span>/month</span></div>
+          <div class="plan-desc">Perfect for getting started and building your first budget.</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> 1 bank account connected</li>
+            <li><span class="check">✓</span> Basic spending dashboard</li>
+            <li><span class="check">✓</span> 3 budget categories</li>
+            <li><span class="check">✓</span> Monthly AI summary</li>
+            <li><span class="check">✓</span> 1 savings bucket</li>
+            <li><span class="cross">✗</span> <span style="color:var(--muted)">Real-time alerts</span></li>
+            <li><span class="cross">✗</span> <span style="color:var(--muted)">AI Coach access</span></li>
+            <li><span class="cross">✗</span> <span style="color:var(--muted)">FinBuddy Score</span></li>
+          </ul>
+          <button class="btn-ghost" style="width:100%;justify-content:center" onclick="navigate('contact')">Get Started Free</button>
+        </div>
+
+        <!-- PRO -->
+        <div class="pricing-card pro">
+          <div class="popular-badge">⚡ Most Popular</div>
+          <div class="plan-name" style="background:linear-gradient(135deg,#c084fc,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Pro</div>
+          <div class="plan-price">₹149<span>/month</span></div>
+          <div class="plan-desc">For people serious about building financial discipline and saving more.</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> Up to 5 bank accounts</li>
+            <li><span class="check">✓</span> Full spending dashboard</li>
+            <li><span class="check">✓</span> Unlimited budget categories</li>
+            <li><span class="check">✓</span> Daily AI summaries</li>
+            <li><span class="check">✓</span> Unlimited savings buckets</li>
+            <li><span class="check">✓</span> Real-time smart alerts</li>
+            <li><span class="check">✓</span> Full AI Coach access</li>
+            <li><span class="check">✓</span> FinBuddy Score tracking</li>
+          </ul>
+          <button class="btn-primary" style="width:100%;justify-content:center" onclick="navigate('contact')">Start Pro — ₹149/mo</button>
+        </div>
+
+        <!-- ELITE -->
+        <div class="pricing-card elite">
+          <div class="plan-name">Elite</div>
+          <div class="plan-price">₹399<span>/month</span></div>
+          <div class="plan-desc">For high-achievers who want every edge — including investment tracking and tax insights.</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> Everything in Pro</li>
+            <li><span class="check">✓</span> Unlimited bank accounts</li>
+            <li><span class="check">✓</span> Investment & SIP tracking</li>
+            <li><span class="check">✓</span> Tax-saving suggestions</li>
+            <li><span class="check">✓</span> API access</li>
+            <li><span class="check">✓</span> Priority support</li>
+            <li><span class="check">✓</span> Early feature access</li>
+            <li><span class="check">✓</span> Export reports (PDF/CSV)</li>
+          </ul>
+          <button class="btn-ghost" style="width:100%;justify-content:center" onclick="navigate('contact')">Go Elite</button>
+        </div>
+      </div>
+
+      <!-- COMPARE TABLE -->
+      <div style="margin-top:5rem">
+        <div class="section-header">
+          <h2 style="font-size:1.8rem">Full comparison</h2>
+        </div>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Free</th>
+              <th style="color:var(--neon)">Pro</th>
+              <th>Elite</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Bank accounts</td><td>1</td><td>5</td><td>Unlimited</td></tr>
+            <tr><td>AI Insights frequency</td><td>Monthly</td><td>Daily</td><td>Real-time</td></tr>
+            <tr><td>Savings buckets</td><td>1</td><td>Unlimited</td><td>Unlimited</td></tr>
+            <tr><td>Budget categories</td><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+            <tr><td>Smart alerts</td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td><td><span class="check-green">✓</span></td></tr>
+            <tr><td>FFinBuddy AI Coach</td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td><td><span class="check-green">✓</span></td></tr>
+            <tr><td>FinBuddy Score</td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td><td><span class="check-green">✓</span></td></tr>
+            <tr><td>Investment tracking</td><td><span class="dash">—</span></td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td></tr>
+            <tr><td>Tax-saving insights</td><td><span class="dash">—</span></td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td></tr>
+            <tr><td>API & exports</td><td><span class="dash">—</span></td><td><span class="dash">—</span></td><td><span class="check-green">✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">FinBuddy</div>
+      <div class="footer-text">© 2024 FFinBuddy · Built by Team VSSRH</div>
+      <div class="footer-links">
+        <a onclick="navigate('home')">Home</a>
+        <a onclick="navigate('product')">Product</a>
+        <a onclick="navigate('about')">About</a>
+        <a onclick="navigate('contact')">Contact</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= ABOUT PAGE ================= -->
+<div class="page" id="about">
+  <section style="padding-top:8rem">
+    <div class="container">
+      <div class="about-hero">
+        <div class="about-hero-text">
+          <div class="tag">Our Story</div>
+          <h1>We were broke students<br>who <span style="background:linear-gradient(135deg,#c084fc,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">built a fix.</span></h1>
+          <p style="margin-bottom:1.2rem">FinBuddy started as a college project — three frustrated engineering students who kept running out of money before month-end with zero idea why. We'd check bank balances but never actually understand them.</p>
+          <p>We believed the problem wasn't discipline. It was clarity. So we built FinBuddy — an AI that doesn't just show you numbers, but actually explains what they mean and what to do next.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+          <div class="card" style="border-color:rgba(192,132,252,0.3)">
+            <div class="tag" style="margin-bottom:0.75rem">🎯 Mission</div>
+            <p style="font-size:0.9rem;color:var(--muted);line-height:1.6">To make financial literacy and discipline accessible to every young person in India — not just those who can afford a financial advisor.</p>
+          </div>
+          <div class="card" style="border-color:rgba(34,211,238,0.3)">
+            <div class="tag" style="margin-bottom:0.75rem;background:rgba(34,211,238,0.1);border-color:rgba(34,211,238,0.3);color:var(--cyan)">🔭 Vision</div>
+            <p style="font-size:0.9rem;color:var(--muted);line-height:1.6">A world where no student or young professional has to wonder "where did my salary go?" — because FinBuddy already told them before it happened.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- VALUES -->
+      <div class="section-header">
+        <div class="tag">What we believe in</div>
+        <h2>Our core values</h2>
+      </div>
+      <div class="values-grid">
+        <div class="card value-card">
+          <div class="value-icon">🔍</div>
+          <h3>Radical Transparency</h3>
+          <p>No dark patterns. No hidden upsells. We show you exactly how FinBuddy works with your data and why.</p>
+        </div>
+        <div class="card value-card">
+          <div class="value-icon">⚡</div>
+          <h3>Speed over Complexity</h3>
+          <p>Financial tools should be fast and simple. If a 19-year-old can't use it in 2 minutes, we redesign it.</p>
+        </div>
+        <div class="card value-card">
+          <div class="value-icon">🤝</div>
+          <h3>Empathy First</h3>
+          <p>Money is personal and often stressful. FinBuddy never judges — it just helps, one step at a time.</p>
+        </div>
+        <div class="card value-card">
+          <div class="value-icon">🔒</div>
+          <h3>Privacy by Default</h3>
+          <p>Your financial data is never sold. Ever. It lives on Indian servers and is yours to delete anytime.</p>
+        </div>
+      </div>
+
+      <!-- TEAM -->
+      <div class="section-header" style="margin-top:5rem">
+        <div class="tag">The team</div>
+        <h2>Meet the Nano Bits</h2>
+        <p>Three builders obsessed with making personal finance actually personal.</p>
+      </div>
+      <div class="team-grid">
+        <div class="card team-card">
+          <div class="team-avatar" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">H</div>
+          <h3>Himnish</h3>
+          <div class="role">Co-Founder & Product Lead</div>
+          <p>Obsessed with user experience and behavioral economics. Believes the best products feel like magic but work like math.</p>
+        </div>
+        <div class="card team-card">
+          <div class="team-avatar" style="background:linear-gradient(135deg,#0891b2,#22d3ee)">A</div>
+          <h3>Arghadeep</h3>
+          <div class="role">Co-Founder & AI/ML Engineer</div>
+          <p>Builds the brain behind FinBuddy Specializes in NLP and time-series financial data models. Probably up at 2 AM training models.</p>
+        </div>
+        <div class="card team-card">
+          <div class="team-avatar" style="background:linear-gradient(135deg,#16a34a,#4ade80)">V</div>
+          <h3>Vineet</h3>
+          <div class="role">Co-Founder & Full-Stack Dev</div>
+          <p>The one who makes everything actually work. From payment APIs to mobile apps, Vineet turns designs into deployed products.</p>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div style="margin-top:5rem">
+        <div class="section-header">
+          <div class="tag">Journey</div>
+          <h2>How we got here</h2>
+        </div>
+        <div class="timeline" style="margin-top:3rem;max-width:600px">
+          <div class="timeline-item">
+            <div class="year">Jan 2024</div>
+            <h4>The idea is born</h4>
+            <p>Three college students realize they all have the same problem — no idea where their money goes each month.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="year">Mar 2024</div>
+            <h4>First prototype</h4>
+            <p>Built a scrappy MVP in 72 hours for a college hackathon. Won best FinTech project.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="year">Jun 2024</div>
+            <h4>100 beta users</h4>
+            <p>Opened the waitlist to friends and college networks. Hit 100 users in the first week.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="year">Oct 2024</div>
+            <h4>FinBuddy v1.0 launched</h4>
+            <p>Full product with AI Coach, Savings Buckets, and multi-bank sync goes live to 2,400+ waitlist users.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="year">2025 →</div>
+            <h4>Mobile apps & beyond</h4>
+            <p>iOS and Android apps in development. Goal: 100,000 users saving smarter by end of 2025.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">FinBuddy.</div>
+      <div class="footer-text">© 2024 FinBuddy · Built by Team VSSRH</div>
+      <div class="footer-links">
+        <a onclick="navigate('home')">Home</a>
+        <a onclick="navigate('product')">Product</a>
+        <a onclick="navigate('pricing')">Pricing</a>
+        <a onclick="navigate('contact')">Contact</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= CONTACT PAGE ================= -->
+<div class="page" id="contact">
+  <section style="padding-top:8rem">
+    <div class="container">
+      <div class="section-header" style="margin-bottom:4rem">
+        <div class="tag">Contact</div>
+        <h2>Let's talk money</h2>
+        <p>Questions, feedback, partnership ideas, or just want to say hi — we actually read every message.</p>
+      </div>
+      <div class="contact-grid">
+        <div class="contact-info">
+          <div class="contact-items">
+            <div class="contact-item">
+              <div class="contact-item-icon">📧</div>
+              <div class="contact-item-text">
+                <div class="label">Email</div>
+                <div class="val">hello@useFinBuddy in</div>
+              </div>
+            </div>
+            <div class="contact-item">
+              <div class="contact-item-icon">📍</div>
+              <div class="contact-item-text">
+                <div class="label">Based in</div>
+                <div class="val">Bengaluru, India 🇮🇳</div>
+              </div>
+            </div>
+            <div class="contact-item">
+              <div class="contact-item-icon">⏰</div>
+              <div class="contact-item-text">
+                <div class="label">Response time</div>
+                <div class="val">Within 24 hours (usually faster)</div>
+              </div>
+            </div>
+            <div class="contact-item">
+              <div class="contact-item-icon">💬</div>
+              <div class="contact-item-text">
+                <div class="label">Community</div>
+                <div class="val">Join our Discord — 400+ members</div>
+              </div>
+            </div>
+          </div>
+          <div class="social-links">
+            <a class="social-link" href="#" title="Twitter/X">𝕏</a>
+            <a class="social-link" href="#" title="Instagram">📸</a>
+            <a class="social-link" href="#" title="LinkedIn">in</a>
+            <a class="social-link" href="#" title="Discord">💬</a>
+          </div>
+
+          <div class="card" style="margin-top:2rem;background:rgba(124,58,237,0.1);border-color:rgba(168,85,247,0.3)">
+            <div style="font-size:0.75rem;color:var(--neon);font-weight:600;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.75rem">Join the waitlist</div>
+            <p style="font-size:0.88rem;color:var(--muted);line-height:1.6;margin-bottom:1rem">2,400+ people are already on the FinBuddy waitlist. Get early access, beta pricing, and be the first to know when we launch.</p>
+            <button class="btn-primary" style="font-size:0.85rem;padding:0.7rem 1.5rem" onclick="document.getElementById('contactForm').scrollIntoView({behavior:'smooth'})">Join Waitlist →</button>
+          </div>
+        </div>
+
+        <!-- FORM -->
+        <div class="card" id="contactForm">
+          <h3 style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:0.5rem">Send us a message</h3>
+          <p style="font-size:0.85rem;color:var(--muted);margin-bottom:2rem">We'd love to hear from you.</p>
+          <div class="form-success" id="formSuccess">🎉 Message sent! We'll get back to you within 24 hours.</div>
+          <div class="contact-form" id="theForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" placeholder="Himnish" id="fname"/>
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" placeholder="Kumar"/>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" placeholder="you@example.com" id="femail"/>
+            </div>
+            <div class="form-group">
+              <label>I'm reaching out about...</label>
+              <select>
+                <option value="">Select a topic</option>
+                <option>Early Access / Waitlist</option>
+                <option>Partnership / Collaboration</option>
+                <option>Press / Media Inquiry</option>
+                <option>Investor Inquiry</option>
+                <option>General Feedback</option>
+                <option>Bug Report</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Message</label>
+              <textarea placeholder="Tell us what's on your mind..." id="fmsg"></textarea>
+            </div>
+            <button class="btn-primary" style="width:100%;justify-content:center" onclick="submitForm()">Send Message →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">FinBuddy</div>
+      <div class="footer-text">© 2024 FinBuddy · Built by Team VSSRH</div>
+      <div class="footer-links">
+        <a onclick="navigate('home')">Home</a>
+        <a onclick="navigate('product')">Product</a>
+        <a onclick="navigate('pricing')">Pricing</a>
+        <a onclick="navigate('about')">About</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(page).classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.classList.toggle('active', a.getAttribute('data-page') === page);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Close mobile menu
+    document.getElementById('navLinks').classList.remove('open');
+  }
+
+  function toggleMenu() {
+    document.getElementById('navLinks').classList.toggle('open');
+  }
+
+  function submitForm() {
+    const name = document.getElementById('fname').value;
+    const email = document.getElementById('femail').value;
+    const msg = document.getElementById('fmsg').value;
+    if (!name || !email) {
+      alert('Please fill in your name and email.');
+      return;
+    }
+    document.getElementById('theForm').style.display = 'none';
+    document.getElementById('formSuccess').style.display = 'block';
+  }
+</script>
+</body>
+</html>
